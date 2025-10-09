@@ -3,6 +3,7 @@ package com.klearning.user.service.controllers;
 import com.klearning.user.service.entities.User;
 import com.klearning.user.service.services.UserService;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -28,16 +29,24 @@ public class UserController {
 
     //get user by id
 
+    int retryCount =  1;
     @GetMapping("/{userId}")
-    @CircuitBreaker(name = "ratingHotelBreaker", fallbackMethod = "ratingHotelFallback")
+//    @CircuitBreaker(name = "ratingHotelBreaker", fallbackMethod = "ratingHotelFallback")
+    @Retry(name = "ratingHotelBreaker", fallbackMethod = "ratingHotelFallback")
+
     public ResponseEntity<User> getSingleUser(@PathVariable String userId) {
+        log.info("retry count: {}",retryCount);
+        retryCount++;
         User user = userService.getUser(userId);
         return ResponseEntity.ok(user);
     }
 
     //creating fall back method for circuit breaker
+
+
     public ResponseEntity<User> ratingHotelFallback(String userId,Exception ex) {
         log.info("Fallback is executed because service is down : ",ex.getMessage());
+
         User user = User.builder()
                 .email("dummy@gmail.com")
                 .name("Dummy")
