@@ -3,6 +3,7 @@ package com.klearning.user.service.controllers;
 import com.klearning.user.service.entities.User;
 import com.klearning.user.service.services.UserService;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.github.resilience4j.retry.annotation.Retry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,9 +32,9 @@ public class UserController {
 
     int retryCount =  1;
     @GetMapping("/{userId}")
-//    @CircuitBreaker(name = "ratingHotelBreaker", fallbackMethod = "ratingHotelFallback")
-    @Retry(name = "ratingHotelBreaker", fallbackMethod = "ratingHotelFallback")
-
+//    @CircuitBreaker(name = "ratingHotelBreaker", fallbackMethod = "ratingHotelFallback") // circuit breaker when the service is down
+//    @Retry(name = "ratingHotelBreaker", fallbackMethod = "ratingHotelFallback") // retry mechanism for max attempts when service is down
+    @RateLimiter(name = "userRateLimiter", fallbackMethod = "ratingHotelFallback") // rate limiter for no of times we call the other services within a single refresh window
     public ResponseEntity<User> getSingleUser(@PathVariable String userId) {
         log.info("retry count: {}",retryCount);
         retryCount++;
